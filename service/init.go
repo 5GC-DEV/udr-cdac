@@ -17,6 +17,8 @@ import (
 
 	openapiLogger "github.com/5GC-DEV/openapi-cdac/v2/logger"
 	"github.com/5GC-DEV/openapi-cdac/v2/models"
+	"github.com/5GC-DEV/util-cdac/http2_util"
+	utilLogger "github.com/5GC-DEV/util-cdac/logger"
 	udrContext "github.com/omec-project/udr/context"
 	"github.com/omec-project/udr/datarepository"
 	"github.com/omec-project/udr/factory"
@@ -26,8 +28,6 @@ import (
 	"github.com/omec-project/udr/polling"
 	"github.com/omec-project/udr/producer"
 	"github.com/omec-project/udr/util"
-	"github.com/omec-project/util/http2_util"
-	utilLogger "github.com/omec-project/util/logger"
 	"github.com/urfave/cli/v3"
 )
 
@@ -99,6 +99,16 @@ func (udr *UDR) Start() {
 
 	// Connect to MongoDB
 	producer.ConnectMongo(mongodb.Url, mongodb.Name, mongodb.AuthUrl, mongodb.AuthKeysDbName)
+
+	// Serving without these means every subscriber lookup, and every write that
+	// filters by the same key, scans its whole collection -- a cost that grows
+	// with the number of subscribers provisioned and that nothing at runtime
+	// reports. Exit instead, and let the deployment restart the UDR once
+	// MongoDB accepts the writes.
+	if err := producer.EnsureIndexes(); err != nil {
+		logger.InitLog.Fatalf("could not ensure the UDR indexes: %v", err)
+	}
+
 	logger.InitLog.Infoln("server started")
 
 	router := utilLogger.NewGinWithZap(logger.GinLog)

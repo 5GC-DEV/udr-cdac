@@ -22,15 +22,13 @@ package datarepository
 import (
 	"net/http"
 
-	"github.com/5GC-DEV/openapi-cdac"
-	"github.com/5GC-DEV/openapi-cdac/models"
-	"github.com/5GC-DEV/openapi-cdac/v2"
+	openapi "github.com/5GC-DEV/openapi-cdac/v2"
 	"github.com/5GC-DEV/openapi-cdac/v2/models"
 	"github.com/5GC-DEV/openapi-cdac/v2/utils"
+	"github.com/5GC-DEV/util-cdac/httpwrapper"
 	"github.com/gin-gonic/gin"
 	"github.com/omec-project/udr/logger"
 	"github.com/omec-project/udr/producer"
-	"github.com/omec-project/util/httpwrapper"
 )
 
 // Put /subscription-data/:ueId/context-data/smsf-3gpp-access

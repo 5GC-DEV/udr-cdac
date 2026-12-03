@@ -11,7 +11,7 @@
 package factory
 
 import (
-	utilLogger "github.com/omec-project/util/logger"
+	utilLogger "github.com/5GC-DEV/util-cdac/logger"
 )
 
 const (

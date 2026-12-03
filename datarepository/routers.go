@@ -24,9 +24,9 @@ import (
 	"strings"
 
 	"github.com/5GC-DEV/openapi-cdac/v2/utils"
+	utilLogger "github.com/5GC-DEV/util-cdac/logger"
 	"github.com/gin-gonic/gin"
 	"github.com/omec-project/udr/logger"
-	utilLogger "github.com/omec-project/util/logger"
 )
 
 const (
