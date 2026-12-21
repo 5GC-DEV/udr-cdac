@@ -1,34 +1,47 @@
-// SPDX-License-Identifier: Apache-2.0
+// Copyright (C) 2026 Intel Corporation
 // SPDX-FileCopyrightText: 2024 Canonical Ltd.
-/*
- *  Tests for UDR Configuration Factory
- */
+// SPDX-License-Identifier: Apache-2.0
 
 package factory
 
 import (
 	"testing"
 
-	"github.com/omec-project/udr/logger"
-	"github.com/stretchr/testify/assert"
+	"github.com5GC-DEV/util-cdac/nfconfig"
 )
 
-// Webui URL is not set then default Webui URL value is returned
-func TestGetDefaultWebuiUrl(t *testing.T) {
-	if err := InitConfigFactory("udr_config.yaml"); err != nil {
-		logger.CfgLog.Errorf("error in InitConfigFactory: %v", err)
+func TestWebuiUrl(t *testing.T) {
+	tests := []struct {
+		name       string
+		configFile string
+		want       string
+	}{
+		{
+			name:       "default webui URL",
+			configFile: "udr_config.yaml",
+			want:       nfconfig.DefaultWebuiUri,
+		},
+		{
+			name:       "custom webui URL",
+			configFile: "udr_config_with_custom_webui_url.yaml",
+			want:       "http://myspecialwebui:9872",
+		},
 	}
-	got := UdrConfig.Configuration.WebuiUri
-	want := "webui:9876"
-	assert.Equal(t, got, want, "The webui URL is not correct.")
-}
 
-// Webui URL is set to a custom value then custom Webui URL is returned
-func TestGetCustomWebuiUrl(t *testing.T) {
-	if err := InitConfigFactory("udr_config_with_custom_webui_url.yaml"); err != nil {
-		logger.CfgLog.Errorf("error in InitConfigFactory: %v", err)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// Save and restore original config
+			origUdrConfig := UdrConfig
+			t.Cleanup(func() { UdrConfig = origUdrConfig })
+
+			if err := InitConfigFactory(tt.configFile); err != nil {
+				t.Errorf("error in InitConfigFactory: %v", err)
+			}
+
+			got := UdrConfig.Configuration.WebuiUri
+			if got != tt.want {
+				t.Errorf("The webui URL is not correct. got = %q, want = %q", got, tt.want)
+			}
+		})
 	}
-	got := UdrConfig.Configuration.WebuiUri
-	want := "myspecialwebui:9872"
-	assert.Equal(t, got, want, "The webui URL is not correct.")
 }
