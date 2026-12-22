@@ -6,8 +6,8 @@
 package factory
 
 import (
+	"github.com/5GC-DEV/util-cdac/nfconfig"
 	"github.com/omec-project/udr/logger"
-	"github.com5GC-DEV/util-cdac/nfconfig"
 )
 
 var UdrConfig Config

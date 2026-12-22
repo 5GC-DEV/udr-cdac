@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/5GC-DEV/openapi-cdac/v2/models"
+	"github.com/5GC-DEV/util-cdac/httpwrapper"
 	udr_context "github.com/omec-project/udr/context"
-	"github.com5GC-DEV/util-cdac/httpwrapper"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 

@@ -7,7 +7,7 @@ package factory
 import (
 	"testing"
 
-	"github.com5GC-DEV/util-cdac/nfconfig"
+	"github.com/5GC-DEV/util-cdac/nfconfig"
 )
 
 func TestWebuiUrl(t *testing.T) {

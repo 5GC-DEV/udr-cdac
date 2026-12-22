@@ -23,7 +23,6 @@ import (
 	"net/http"
 
 	"github.com/5GC-DEV/openapi-cdac"
-	"github.com/5GC-DEV/openapi-cdac/models"
 	"github.com/5GC-DEV/openapi-cdac/v2"
 	"github.com/5GC-DEV/openapi-cdac/v2/models"
 	"github.com/5GC-DEV/openapi-cdac/v2/utils"
@@ -57,8 +56,8 @@ func HTTPCreateOrUpdateSmfRegistration(c *gin.Context) {
 	}
 
 	req := httpwrapper.NewRequest(c.Request, smfRegistration)
-	req.Params["ueId"] = c.Param("ueId")
-	req.Params["smfRegistrationId"] = c.Param("pduSessionId")
+	req.Params["ueId"] = c.Params.ByName("ueId")
+
 	rsp := producer.HandleCreateSmfContextNon3gpp(req)
 
 	responseBody, err := openapi.SetBody(rsp.Body, contentTypeJSON)
@@ -108,14 +107,6 @@ func HTTPQuerySmfRegistration(c *gin.Context) {
 	} else {
 		c.Data(rsp.Status, contentTypeJSON, responseBody.Bytes())
 	}
-}
-
-// Patch /subscription-data/:ueId/context-data/smf-registrations/:pduSessionId
-// To modify the SMF context data of a UE in the UDR
-func HTTPUpdateSmfContext(c *gin.Context) {
-	detail := "Handle Patch /subscription-data/:ueId/context-data/smf-registrations/:pduSessionId is not implemented"
-	logger.DataRepoLog.Warnln(detail)
-	writeNotImplementedProblem(c, detail)
 }
 
 // Patch /subscription-data/:ueId/context-data/smf-registrations/:pduSessionId

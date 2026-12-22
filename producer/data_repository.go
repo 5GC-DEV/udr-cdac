@@ -14,13 +14,13 @@ import (
 
 	"github.com/5GC-DEV/openapi-cdac/v2/models"
 	"github.com/5GC-DEV/openapi-cdac/v2/utils"
+	"github.com/5GC-DEV/util-cdac/httpwrapper"
 	jsonpatch "github.com/evanphx/json-patch/v5"
 	"github.com/go-viper/mapstructure/v2"
 	udr_context "github.com/omec-project/udr/context"
 	"github.com/omec-project/udr/logger"
 	stats "github.com/omec-project/udr/metrics"
 	"github.com/omec-project/udr/util"
-	"github.com5GC-DEV/util-cdac/httpwrapper"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
@@ -218,7 +218,7 @@ func CreateAmfContext3gppProcedure(collName string, ueId string,
 	if errPutOne != nil {
 		logger.DataRepoLog.Warnln(errPutOne)
 	}
-	return nil, exists, Amf3GppAccessRegistration, errPutOne
+	return errPutOne
 }
 
 func HandleQueryAmfContext3gpp(request *httpwrapper.Request) *httpwrapper.Response {
@@ -532,10 +532,9 @@ func CreateAuthenticationStatusProcedure(collName string, ueId string, putData b
 
 	_, errPutOne := CommonDBClient.RestfulAPIPutOne(collName, filter, putData)
 	if errPutOne != nil {
-		logger.DataRepoLog.Errorf("Error writing AuthEvent to DB: %+v", errPutOne)
+		logger.DataRepoLog.Warnln(errPutOne)
 	}
-	// Return the modified authEvent (which now includes the ID) and any error.
-	return authEvent, errPutOne
+	return errPutOne
 }
 
 func HandleQueryAuthenticationStatus(request *httpwrapper.Request) *httpwrapper.Response {
@@ -3451,7 +3450,7 @@ func HandleQuerySmsfContext3gpp(request *httpwrapper.Request) *httpwrapper.Respo
 	collName := SUBSCDATA_CTXDATA_SMSF_3GPPACCESS
 	ueId := request.Params[ParamUeId]
 
-	response, problemDetails := QuerySmsfContextCommonProcedure(collName, ueId)
+	response, problemDetails := QuerySmsfContext3gppProcedure(collName, ueId)
 	if response != nil {
 		stats.IncrementUdrSubscriptionDataStats("get", SMSF3GPPAccess, "SUCCESS")
 		return httpwrapper.NewResponse(http.StatusOK, nil, response)
@@ -3535,7 +3534,7 @@ func HandleQuerySmsfContextNon3gpp(request *httpwrapper.Request) *httpwrapper.Re
 	ueId := request.Params[ParamUeId]
 	collName := SUBSCDATA_CTXDATA_SMSF_NON3GPPACCESS
 
-	response, problemDetails := QuerySmsfContextCommonProcedure(collName, ueId)
+	response, problemDetails := QuerySmsfContextNon3gppProcedure(collName, ueId)
 	if response != nil {
 		stats.IncrementUdrSubscriptionDataStats("get", SMSFNon3GPPAccess, "SUCCESS")
 		return httpwrapper.NewResponse(http.StatusOK, nil, response)

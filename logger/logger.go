@@ -6,7 +6,7 @@
 package logger
 
 import (
-	utilLogger "github.com5GC-DEV/util-cdac/logger"
+	utilLogger "github.com/5GC-DEV/util-cdac/logger"
 	"go.uber.org/zap/zapcore"
 )
 

@@ -13,7 +13,6 @@ import (
 
 	"github.com/5GC-DEV/util-cdac/mongoapi"
 	"github.com/omec-project/udr/logger"
-	"github.com5GC-DEV/util-cdac/mongoapi"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 

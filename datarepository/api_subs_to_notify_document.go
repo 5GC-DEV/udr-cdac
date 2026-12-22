@@ -29,7 +29,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/omec-project/udr/logger"
 	"github.com/omec-project/udr/producer"
-	"github.com5GC-DEV/util-cdac/httpwrapper"
 )
 
 // Patch /subscription-data/subs-to-notify/:subsId

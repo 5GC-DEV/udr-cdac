@@ -29,7 +29,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/omec-project/udr/logger"
 	"github.com/omec-project/udr/producer"
-	"github.com5GC-DEV/util-cdac/httpwrapper"
 )
 
 // Get /subscription-data/group-data/:ueGroupId/ee-subscriptions/:subsId/amf-subscriptions

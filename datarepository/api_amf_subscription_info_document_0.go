@@ -24,10 +24,10 @@ import (
 	"github.com/5GC-DEV/openapi-cdac/v2"
 	"github.com/5GC-DEV/openapi-cdac/v2/models"
 	"github.com/5GC-DEV/openapi-cdac/v2/utils"
+	"github.com/5GC-DEV/util-cdac/httpwrapper"
 	"github.com/gin-gonic/gin"
 	"github.com/omec-project/udr/logger"
 	"github.com/omec-project/udr/producer"
-	"github.com5GC-DEV/util-cdac/httpwrapper"
 )
 
 // Patch /subscription-data/group-data/:ueGroupId/ee-subscriptions/:subsId/amf-subscriptions

@@ -23,7 +23,6 @@ import (
 	"net/http"
 
 	"github.com/5GC-DEV/openapi-cdac"
-	"github.com/5GC-DEV/openapi-cdac/models"
 	"github.com/5GC-DEV/openapi-cdac/v2"
 	"github.com/5GC-DEV/openapi-cdac/v2/models"
 	"github.com/5GC-DEV/openapi-cdac/v2/utils"

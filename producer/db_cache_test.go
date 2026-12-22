@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com5GC-DEV/util-cdac/mongoapi"
+	"github.com/5GC-DEV/util-cdac/mongoapi"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
