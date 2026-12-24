@@ -6,6 +6,7 @@ package producer
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"reflect"
@@ -38,6 +39,7 @@ const (
 	SUBSCDATA_CTXDATA_SMSF_3GPPACCESS          = "subscriptionData.contextData.smsf3gppAccess"
 	SUBSCDATA_CTXDATA_SMSF_NON3GPPACCESS       = "subscriptionData.contextData.smsfNon3gppAccess"
 	SUBSCDATA_SORDATA                          = "subscriptionData.ueUpdateConfirmationData.sorData"
+	SUBSCDATA_PROVISION_SMDATA                 = "subscriptionData.provisionedData.smData"
 
 	SUBSCDATA_AUTHDATA_AUTHSTATUS = "subscriptionData.authenticationData.authenticationStatus"
 	AccessTypeAMF3GPP             = "amf-3gpp-access"
@@ -197,28 +199,58 @@ func HandleCreateAmfContext3gpp(request *httpwrapper.Request) *httpwrapper.Respo
 	ueId := request.Params[ParamUeId]
 	collName := SUBSCDATA_CTXDATA_AMF_3GPPACCESS
 
-	err := CreateAmfContext3gppProcedure(collName, ueId, Amf3GppAccessRegistration)
+	// problemDetails, ok, exists, err := CreateAmfContext3gppProcedure(collName, ueId, Amf3GppAccessRegistration)
+	problemDetails, exists, createdResource, err := CreateAmfContext3gppProcedure(collName, ueId, Amf3GppAccessRegistration)
 	if err != nil {
-		stats.IncrementUdrSubscriptionDataStats("create", AccessTypeAMF3GPP, "FAILURE")
-		return systemFailureResponse(err)
+		stats.IncrementUdrSubscriptionDataStats("create", "amf-3gpp-access", "FAILURE")
+		return httpwrapper.NewResponse(http.StatusForbidden, nil, problemDetails)
 	}
-	stats.IncrementUdrSubscriptionDataStats("create", AccessTypeAMF3GPP, "SUCCESS")
-
-	return httpwrapper.NewResponse(http.StatusNoContent, nil, map[string]any{})
+	if exists {
+		return httpwrapper.NewResponse(http.StatusNoContent, nil, nil)
+	}
+	headers := http.Header{}
+	location := fmt.Sprintf("/nudr-dr/v2/subscription-data/%s/context-data/amf-3gpp-access", ueId)
+	headers.Set("Location", location)
+	stats.IncrementUdrSubscriptionDataStats("create", "amf-3gpp-access", "SUCCESS")
+	return httpwrapper.NewResponse(http.StatusCreated, headers, createdResource)
 }
 
 func CreateAmfContext3gppProcedure(collName string, ueId string,
 	Amf3GppAccessRegistration models.Amf3GppAccessRegistration,
-) error {
-	filter := bson.M{ParamUeId: ueId}
+) (*models.ProblemDetails, bool, models.Amf3GppAccessRegistration, error) {
+	var exists bool
+	colleName := SUBSCDATA_AUTHDATA_AUTHSTATUS
+	filters := bson.M{"ueId": ueId}
+	data, errGetOne := CommonDBClient.RestfulAPIGetOne(colleName, filters)
+
+	if errGetOne != nil {
+		logger.DataRepoLog.Warnln(errGetOne)
+	}
+	if data != nil {
+		logger.DataRepoLog.Debugln("ueId found from mongodb")
+	} else {
+		logger.DataRepoLog.Debugln("ueId not found from mongodb")
+		return utils.ProblemDetailsUserNotFound(), false, models.Amf3GppAccessRegistration{}, errors.New("no required subscription data")
+	}
+
+	filter := bson.M{"ueId": ueId}
 	putData := util.ToBsonM(Amf3GppAccessRegistration)
-	putData[ParamUeId] = ueId
+	putData["ueId"] = ueId
+
+	data, errGet := CommonDBClient.RestfulAPIGetOne(collName, filter)
+	if errGet != nil {
+		logger.DataRepoLog.Warnln(errGet)
+	}
+	if data != nil {
+		logger.DataRepoLog.Debugln("ueId exist")
+		exists = true
+	}
 
 	_, errPutOne := CommonDBClient.RestfulAPIPutOne(collName, filter, putData)
 	if errPutOne != nil {
 		logger.DataRepoLog.Warnln(errPutOne)
 	}
-	return errPutOne
+	return nil, exists, Amf3GppAccessRegistration, errPutOne
 }
 
 func HandleQueryAmfContext3gpp(request *httpwrapper.Request) *httpwrapper.Response {
@@ -2687,7 +2719,7 @@ func QueryProvisionedDataProcedure(ueId string, servingPlmnId string) (*models.P
 	}
 
 	{
-		collName := "subscriptionData.provisionedData.smData"
+		collName := SUBSCDATA_PROVISION_SMDATA
 		filter := bson.M{ParamUeId: ueId, ParamServingPlmnId: servingPlmnId}
 		sessionManagementSubscriptionDatas, errGetMany := CommonDBClient.RestfulAPIGetMany(collName, filter)
 		if errGetMany != nil {
@@ -3073,7 +3105,7 @@ func QuerysdmsubscriptionsProcedure(ueId string) (*[]models.SdmSubscription, *mo
 func HandleQuerySmData(request *httpwrapper.Request) *httpwrapper.Response {
 	logger.DataRepoLog.Debugln("handle QuerySmData")
 
-	collName := "subscriptionData.provisionedData.smData"
+	collName := SUBSCDATA_PROVISION_SMDATA
 	ueId := request.Params[ParamUeId]
 	servingPlmnId := request.Params[ParamServingPlmnId]
 	singleNssai := models.Snssai{}
@@ -3120,6 +3152,26 @@ func QuerySmDataProcedure(collName string, ueId string, servingPlmnId string,
 	sessionManagementSubscriptionDatas, errGetMany := CommonDBClient.RestfulAPIGetMany(collName, filter)
 	if errGetMany != nil {
 		logger.DataRepoLog.Warnln(errGetMany)
+	}
+	// Remove nil values from MongoDB response
+	for _, doc := range sessionManagementSubscriptionDatas {
+		for key, value := range doc {
+			if value == nil {
+				delete(doc, key)
+			}
+		}
+		if dnnConfigs, ok := doc["dnnConfigurations"].(map[string]interface{}); ok {
+			for dnn, cfg := range dnnConfigs {
+				if cfgMap, ok := cfg.(map[string]interface{}); ok {
+					for k, v := range cfgMap {
+						if v == nil {
+							delete(cfgMap, k)
+						}
+					}
+					dnnConfigs[dnn] = cfgMap
+				}
+			}
+		}
 	}
 
 	typedSessionManagementSubscriptionDatas := make([]models.SessionManagementSubscriptionData, 0, len(sessionManagementSubscriptionDatas))
@@ -3223,6 +3275,10 @@ func HandleCreateSmfContextNon3gpp(request *httpwrapper.Request) *httpwrapper.Re
 	if err != nil {
 		logger.DataRepoLog.Warnln(err)
 	}
+	if !IsUeSupported(ueId) {
+		pd := utils.ProblemDetailsDataNotFound()
+		return httpwrapper.NewResponse(http.StatusNotFound, nil, pd)
+	}
 
 	response, status, errPut := CreateSmfContextNon3gppProcedure(SmfRegistration, collName, ueId, pduSessionId)
 	if errPut != nil {
@@ -3262,6 +3318,19 @@ func CreateSmfContextNon3gppProcedure(SmfRegistration models.SmfRegistration,
 		return putData, http.StatusCreated, nil
 	}
 	return putData, http.StatusOK, nil
+}
+
+func IsUeSupported(ueId string) bool {
+	collName := SUBSCDATA_PROVISION_SMDATA
+	filter := bson.M{"ueId": ueId}
+
+	ueData, err := CommonDBClient.RestfulAPIGetOne(collName, filter)
+	if err != nil {
+		logger.DataRepoLog.Warnln(err)
+		return false
+	}
+
+	return ueData != nil
 }
 
 func HandleDeleteSmfContext(request *httpwrapper.Request) *httpwrapper.Response {
