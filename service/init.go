@@ -254,7 +254,9 @@ func (udr *UDR) Start() {
 	// Connect to MongoDB
 	producer.ConnectMongo(mongodb.Url, mongodb.Name, mongodb.AuthUrl, mongodb.AuthKeysDbName)
 	logger.InitLog.Infoln("server started")
-
+	if err := producer.EnsureIndexes(mongodb.Url, mongodb.Name, mongodb.AuthUrl, mongodb.AuthKeysDbName); err != nil {
+		logger.InitLog.Fatalf("index creation failed: %+v", err)
+	}
 	router := utilLogger.NewGinWithZap(logger.GinLog)
 
 	datarepository.AddService(router)
