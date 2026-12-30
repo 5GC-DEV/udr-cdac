@@ -117,8 +117,11 @@ func ensureOn(ctx context.Context, url, dbName string, indexes map[string]bson.D
 	if err != nil {
 		return fmt.Errorf("connect to MongoDB: %w", err)
 	}
-	defer client.Disconnect(context.Background())
-
+	defer func() {
+		if err := client.Disconnect(context.Background()); err != nil {
+			fmt.Printf("Error disconnecting MongoDB client: %v", err)
+		}
+	}()
 	for name, keys := range indexes {
 		for {
 			_, err := client.Database(dbName).Collection(name).Indexes().
