@@ -203,7 +203,10 @@ func HandleCreateAmfContext3gpp(request *httpwrapper.Request) *httpwrapper.Respo
 	problemDetails, exists, createdResource, err := CreateAmfContext3gppProcedure(collName, ueId, Amf3GppAccessRegistration)
 	if err != nil {
 		stats.IncrementUdrSubscriptionDataStats("create", "amf-3gpp-access", "FAILURE")
-		return httpwrapper.NewResponse(http.StatusForbidden, nil, problemDetails)
+		if problemDetails != nil {
+			return httpwrapper.NewResponse(int(problemDetails.GetStatus()), nil, problemDetails)
+		}
+		return systemFailureResponse(err)
 	}
 	if exists {
 		return httpwrapper.NewResponse(http.StatusNoContent, nil, nil)
@@ -220,7 +223,7 @@ func CreateAmfContext3gppProcedure(collName string, ueId string,
 ) (*models.ProblemDetails, bool, models.Amf3GppAccessRegistration, error) {
 	var exists bool
 	colleName := SUBSCDATA_AUTHDATA_AUTHSTATUS
-	filters := bson.M{"ueId": ueId}
+	filters := bson.M{ParamUeId: ueId}
 	data, errGetOne := CommonDBClient.RestfulAPIGetOne(colleName, filters)
 
 	if errGetOne != nil {
@@ -233,9 +236,9 @@ func CreateAmfContext3gppProcedure(collName string, ueId string,
 		return utils.ProblemDetailsUserNotFound(), false, models.Amf3GppAccessRegistration{}, errors.New("no required subscription data")
 	}
 
-	filter := bson.M{"ueId": ueId}
+	filter := bson.M{ParamUeId: ueId}
 	putData := util.ToBsonM(Amf3GppAccessRegistration)
-	putData["ueId"] = ueId
+	putData[ParamUeId] = ueId
 
 	data, errGet := CommonDBClient.RestfulAPIGetOne(collName, filter)
 	if errGet != nil {
