@@ -5,12 +5,16 @@
 package producer
 
 import (
+	"context"
+	"fmt"
 	"time"
 
 	"github.com/5GC-DEV/util-cdac/mongoapi"
 	"github.com/omec-project/udr/logger"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
+	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
 type DBInterface interface {
@@ -80,6 +84,59 @@ ConnectMongo:
 	}
 
 	logger.DataRepoLog.Infoln("Connected to MongoDB.")
+}
+
+// EnsureIndexes retries for up to 5 minutes, e.g. while MongoDB elects a primary.
+func EnsureIndexes(url, dbName, authURL, authDBName string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+
+	ueID := bson.D{{Key: "ueId", Value: 1}}
+	common := map[string]bson.D{
+		"subscriptionData.authenticationData.authenticationStatus":      ueID,
+		"subscriptionData.contextData.amf3gppAccess":                    ueID,
+		"subscriptionData.provisionedData.amData":                       ueID,
+		"subscriptionData.provisionedData.smfSelectionSubscriptionData": ueID,
+		"subscriptionData.provisionedData.smData":                       ueID,
+		"policyData.ues.amData":                                         ueID,
+		"policyData.ues.smData":                                         ueID,
+		SUBSCDATA_CTXDATA_SMF_REGISTRATION:                              {{Key: "ueId", Value: 1}, {Key: "pduSessionId", Value: 1}},
+	}
+	if err := ensureOn(ctx, url, dbName, common); err != nil {
+		return err
+	}
+
+	auth := map[string]bson.D{
+		"subscriptionData.authenticationData.authenticationSubscription": ueID,
+	}
+	return ensureOn(ctx, authURL, authDBName, auth)
+}
+
+func ensureOn(ctx context.Context, url, dbName string, indexes map[string]bson.D) error {
+	client, err := mongo.Connect(ctx, options.Client().ApplyURI(url))
+	if err != nil {
+		return fmt.Errorf("connect to MongoDB: %w", err)
+	}
+	defer func() {
+		if err := client.Disconnect(context.Background()); err != nil {
+			fmt.Printf("Error disconnecting MongoDB client: %v", err)
+		}
+	}()
+	for name, keys := range indexes {
+		for {
+			_, err := client.Database(dbName).Collection(name).Indexes().
+				CreateOne(ctx, mongo.IndexModel{Keys: keys})
+			if err == nil {
+				break
+			}
+			select {
+			case <-ctx.Done():
+				return fmt.Errorf("index on %s.%s: %w", dbName, name, err)
+			case <-time.After(5 * time.Second):
+			}
+		}
+	}
+	return nil
 }
 
 func (db *MongoDBClient) RestfulAPIGetOne(collName string, filter bson.M) (map[string]interface{}, error) {
